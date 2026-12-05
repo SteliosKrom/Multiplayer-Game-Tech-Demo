@@ -458,7 +458,7 @@ GameObject:
   - component: {fileID: 635621229}
   - component: {fileID: 635621230}
   m_Layer: 0
-  m_Name: ConnectBackend
+  m_Name: BackendManager
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
