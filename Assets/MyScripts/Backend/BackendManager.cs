@@ -43,8 +43,32 @@ namespace MyScripts.Backend
             request.downloadHandler = new DownloadHandlerBuffer();
             yield return request.SendWebRequest();
             
-            Debug.Log(request.result == UnityWebRequest.Result.Success ? 
-                request.downloadHandler.text : request.responseCode);
+            if (request.result == UnityWebRequest.Result.Success)
+            {
+                BackendResponse response = JsonUtility.FromJson<BackendResponse>(request.downloadHandler.text);
+
+                if (response.Status == "OK")
+                    Debug.Log("Registered Successfully: " + response.Message);
+                else
+                    Debug.Log("Registered Failed:  " + response.Message);
+                
+                switch (request.responseCode)
+                {
+                    case 201:
+                    case 400:
+                    case 409:
+                    case 500:
+                        Debug.Log(response.Message);
+                        break;
+                    default:
+                        Debug.Log("Unexpected response code: " + request.responseCode);
+                        break;
+                }
+            }
+            else
+            {
+                Debug.Log(request.error);
+            }
         }
     }
 }
