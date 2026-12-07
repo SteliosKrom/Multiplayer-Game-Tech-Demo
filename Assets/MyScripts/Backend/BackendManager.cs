@@ -8,16 +8,17 @@ namespace MyScripts.Backend
     public class BackendManager : MonoBehaviour
     {
         private const string BASE_URL = "http://localhost:3000";
+        private string _jwtToken;
         
         private RegisterData _registerData;
+        private LoginData _loginData;
         
         private HttpMethod _httpMethod;
         
         // Start is called once before the first execution of Update after the MonoBehaviour is created
         private void Start()
         {
-            StartCoroutine(SendRequest("/api/health", HttpMethod.Get, null));
-            RegisterUser("Stelios", "12345678");
+            LoginUser("Stelios", "12345678");
         }
 
         private void RegisterUser(string username, string password)
@@ -26,6 +27,14 @@ namespace MyScripts.Backend
             string json = JsonUtility.ToJson(_registerData);
             Debug.Log(json);
             StartCoroutine(SendRequest("/api/auth/register", HttpMethod.Post, json));
+        }
+
+        private void LoginUser(string username, string password)
+        {
+            _loginData = new LoginData(username, password);
+            string json = JsonUtility.ToJson(_loginData);
+            Debug.Log(json);
+            StartCoroutine(SendRequest("/api/auth/login", HttpMethod.Post, json));
         }
         
         // ReSharper disable Unity.PerformanceAnalysis
@@ -43,26 +52,32 @@ namespace MyScripts.Backend
             request.downloadHandler = new DownloadHandlerBuffer();
             yield return request.SendWebRequest();
             
-            if (request.result == UnityWebRequest.Result.Success)
+            if (request.result == UnityWebRequest.Result.Success 
+                ||  request.result == UnityWebRequest.Result.ProtocolError)
             {
-                BackendResponse response = JsonUtility.FromJson<BackendResponse>(request.downloadHandler.text);
-
-                if (response.Status == "OK")
-                    Debug.Log("Registered Successfully: " + response.Message);
-                else
-                    Debug.Log("Registered Failed:  " + response.Message);
-                
-                switch (request.responseCode)
+                if (url == "/api/auth/register")
                 {
-                    case 201:
-                    case 400:
-                    case 409:
-                    case 500:
-                        Debug.Log(response.Message);
-                        break;
-                    default:
-                        Debug.Log("Unexpected response code: " + request.responseCode);
-                        break;
+                    BackendResponse registerResponse = JsonUtility.FromJson<BackendResponse>(request.downloadHandler.text);
+                    
+                    if (registerResponse.Status == "OK")
+                        Debug.Log("Registered Successfully: " + registerResponse.Message);
+                    else
+                        Debug.Log("Registered Failed:  " + registerResponse.Message);
+                    
+                }
+                else if (url == "/api/auth/login")
+                {
+                    LoginResponse loginResponse = JsonUtility.FromJson<LoginResponse>(request.downloadHandler.text);
+
+                    if (loginResponse.Status == "OK")
+                    {
+                        _jwtToken = loginResponse.Token;
+                        Debug.Log("Login Successful: " + loginResponse.Message);
+                    }
+                    else
+                    {
+                        Debug.Log("Login Failed: " + loginResponse.Message);
+                    }
                 }
             }
             else
