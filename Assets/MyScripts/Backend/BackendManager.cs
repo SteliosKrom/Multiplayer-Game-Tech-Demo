@@ -8,13 +8,19 @@ namespace MyScripts.Backend
     public class BackendManager : MonoBehaviour
     {
         private const string BASE_URL = "http://localhost:3000";
-        private string _jwtToken;
         
+        private const string REGISTER_URL = "/api/auth/register";
+        private const string LOGIN_URL = "/api/auth/login";
+        private const string PROFILE_URL = "/api/auth/profile";
+        
+        private string _jwtToken;
+
         private RegisterData _registerData;
         private LoginData _loginData;
-        
+        private UserData _userData;
+
         private HttpMethod _httpMethod;
-        
+
         // Start is called once before the first execution of Update after the MonoBehaviour is created
         private void Start()
         {
@@ -25,22 +31,28 @@ namespace MyScripts.Backend
         {
             _registerData = new RegisterData(username, password);
             string json = JsonUtility.ToJson(_registerData);
-            Debug.Log(json);
-            StartCoroutine(SendRequest("/api/auth/register", HttpMethod.Post, json));
+            StartCoroutine(SendRequest(REGISTER_URL, HttpMethod.Post, json));
         }
 
         private void LoginUser(string username, string password)
         {
             _loginData = new LoginData(username, password);
             string json = JsonUtility.ToJson(_loginData);
-            Debug.Log(json);
-            StartCoroutine(SendRequest("/api/auth/login", HttpMethod.Post, json));
+            StartCoroutine(SendRequest(LOGIN_URL, HttpMethod.Post, json));
         }
-        
+
+        private void GetUserProfile()
+        {
+            if (string.IsNullOrEmpty(_jwtToken))
+                return;
+            
+            StartCoroutine(SendRequest(PROFILE_URL, HttpMethod.Get, null));
+        }
+
         // ReSharper disable Unity.PerformanceAnalysis
         private IEnumerator SendRequest(string url, HttpMethod httpMethod, string reqBody)
         {
-            UnityWebRequest request = new UnityWebRequest(BASE_URL + url,  httpMethod.ToString());
+            UnityWebRequest request = new UnityWebRequest(BASE_URL + url, httpMethod.ToString());
 
             if (!string.IsNullOrEmpty(reqBody))
             {
@@ -48,42 +60,78 @@ namespace MyScripts.Backend
                 request.uploadHandler = new UploadHandlerRaw(bytes);
                 request.SetRequestHeader("Content-Type", "application/json");
             }
-            
+
+            if (url == PROFILE_URL)
+            {
+                request.SetRequestHeader("Authorization", "Bearer " + _jwtToken);
+            }
+
             request.downloadHandler = new DownloadHandlerBuffer();
             yield return request.SendWebRequest();
-            
-            if (request.result == UnityWebRequest.Result.Success 
-                ||  request.result == UnityWebRequest.Result.ProtocolError)
-            {
-                if (url == "/api/auth/register")
-                {
-                    BackendResponse registerResponse = JsonUtility.FromJson<BackendResponse>(request.downloadHandler.text);
-                    
-                    if (registerResponse.Status == "OK")
-                        Debug.Log("Registered Successfully: " + registerResponse.Message);
-                    else
-                        Debug.Log("Registered Failed:  " + registerResponse.Message);
-                    
-                }
-                else if (url == "/api/auth/login")
-                {
-                    LoginResponse loginResponse = JsonUtility.FromJson<LoginResponse>(request.downloadHandler.text);
 
-                    if (loginResponse.Status == "OK")
-                    {
-                        _jwtToken = loginResponse.Token;
-                        Debug.Log("Login Successful: " + loginResponse.Message);
-                    }
-                    else
-                    {
-                        Debug.Log("Login Failed: " + loginResponse.Message);
-                    }
-                }
+            if (request.result is UnityWebRequest.Result.Success or UnityWebRequest.Result.ProtocolError)
+            {
+                GetResponse(url, request);
             }
             else
             {
                 Debug.Log(request.error);
             }
+        }
+
+        private void GetResponse(string url, UnityWebRequest request)
+        {
+            switch (url)
+            {
+                case REGISTER_URL:
+                {
+                    Response response = JsonUtility.FromJson<RegisterResponse>(request.downloadHandler.text);
+                    HandleResponse(response);
+                    break;
+                }
+                case LOGIN_URL:
+                {
+                    LoginResponse response = JsonUtility.FromJson<LoginResponse>(request.downloadHandler.text);
+
+                    if (response.Status == "OK")
+                    {
+                        Debug.Log("Login Successful: " + response.Message);
+                        _jwtToken = response.Token;
+                        GetUserProfile();
+                    }
+                    else
+                    {
+                        Debug.Log("Login Failed: " + response.Message);
+                    }
+
+                    break;
+                }
+                case PROFILE_URL:
+                {
+                    ProfileResponse response = JsonUtility.FromJson<ProfileResponse>(request.downloadHandler.text);
+
+                    if (response.Status == "OK")
+                    {
+                        _userData = response.UserData;
+                        Debug.Log("User Data Set: " + _userData.Username);
+                        Debug.Log("Profile Successful: " + response.Message);
+                    }
+                    else
+                    {
+                        Debug.Log("Profile Failed: " + response.Message);
+                    }
+                    
+                    break;
+                }
+            }
+        }
+
+        private static void HandleResponse(Response response)
+        {
+            if (response.Status == "OK")
+                Debug.Log("Success: " + response.Message);
+            else 
+                Debug.Log("Failed: " + response.Message);
         }
     }
 }
