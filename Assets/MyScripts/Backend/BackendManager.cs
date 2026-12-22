@@ -24,7 +24,7 @@ namespace MyScripts.Backend
         // Start is called once before the first execution of Update after the MonoBehaviour is created
         private void Start()
         {
-            LoginUser("Stelios", "12345678");
+            
         }
 
         private void RegisterUser(string username, string password)
@@ -113,7 +113,7 @@ namespace MyScripts.Backend
                     if (response.Status == "OK")
                     {
                         _userData = response.UserData;
-                        Debug.Log("User Data Set: " + _userData.Username);
+                        Debug.Log("User Data: " + _userData.Username);
                         Debug.Log("Profile Successful: " + response.Message);
                     }
                     else
