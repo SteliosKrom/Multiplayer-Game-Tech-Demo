@@ -7,7 +7,7 @@ namespace MyScripts.Backend
     {
         [SerializeField] private string id;
         [SerializeField] private string username;
-
+        
         public string ID => id;
         public string Username => username;
     }

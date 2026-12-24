@@ -1,5 +1,4 @@
 using System.Collections;
-using MyScripts.Enums;
 using UnityEngine;
 using UnityEngine.Networking;
 
@@ -9,36 +8,46 @@ namespace MyScripts.Backend
     {
         private const string BASE_URL = "http://localhost:3000";
         
-        private const string REGISTER_URL = "/api/auth/register";
-        private const string LOGIN_URL = "/api/auth/login";
-        private const string PROFILE_URL = "/api/auth/profile";
+        private const string REGISTER_URL_ENDPOINT = "/api/auth/register";
+        private const string LOGIN_URL_ENDPOINT = "/api/auth/login";
+        private const string PROFILE_URL_ENDPOINT = "/api/auth/profile";
         
-        private string _jwtToken;
-
         private RegisterData _registerData;
         private LoginData _loginData;
         private UserData _userData;
-
-        private HttpMethod _httpMethod;
+        
+        private string _jwtToken;
 
         // Start is called once before the first execution of Update after the MonoBehaviour is created
         private void Start()
         {
-            
+            LoginUser("UnityIntegrationTest01", "TestPassword123!");
         }
 
         private void RegisterUser(string username, string password)
         {
             _registerData = new RegisterData(username, password);
             string json = JsonUtility.ToJson(_registerData);
-            StartCoroutine(SendRequest(REGISTER_URL, HttpMethod.Post, json));
+            
+            UnityWebRequest request = UnityWebRequest.Post(
+                BASE_URL + REGISTER_URL_ENDPOINT, 
+                json, 
+                "application/json");
+            
+            StartCoroutine(SendRegisterRequest(request));
         }
 
         private void LoginUser(string username, string password)
         {
             _loginData = new LoginData(username, password);
             string json = JsonUtility.ToJson(_loginData);
-            StartCoroutine(SendRequest(LOGIN_URL, HttpMethod.Post, json));
+            
+            UnityWebRequest request = UnityWebRequest.Post(
+                BASE_URL + LOGIN_URL_ENDPOINT, 
+                json, 
+                "application/json");
+            
+            StartCoroutine(SendLoginRequest(request));
         }
 
         private void GetUserProfile()
@@ -46,32 +55,28 @@ namespace MyScripts.Backend
             if (string.IsNullOrEmpty(_jwtToken))
                 return;
             
-            StartCoroutine(SendRequest(PROFILE_URL, HttpMethod.Get, null));
+            UnityWebRequest request = UnityWebRequest.Get(BASE_URL + PROFILE_URL_ENDPOINT);
+            request.SetRequestHeader("Authorization", "Bearer " + _jwtToken);
+            StartCoroutine(SendProfileRequest(request));
         }
 
         // ReSharper disable Unity.PerformanceAnalysis
-        private IEnumerator SendRequest(string url, HttpMethod httpMethod, string reqBody)
+        private IEnumerator SendRegisterRequest(UnityWebRequest request)
         {
-            UnityWebRequest request = new UnityWebRequest(BASE_URL + url, httpMethod.ToString());
-
-            if (!string.IsNullOrEmpty(reqBody))
-            {
-                byte[] bytes = System.Text.Encoding.UTF8.GetBytes(reqBody);
-                request.uploadHandler = new UploadHandlerRaw(bytes);
-                request.SetRequestHeader("Content-Type", "application/json");
-            }
-
-            if (url == PROFILE_URL)
-            {
-                request.SetRequestHeader("Authorization", "Bearer " + _jwtToken);
-            }
-
-            request.downloadHandler = new DownloadHandlerBuffer();
             yield return request.SendWebRequest();
 
             if (request.result is UnityWebRequest.Result.Success or UnityWebRequest.Result.ProtocolError)
             {
-                GetResponse(url, request);
+                RegisterResponse registerResponse = JsonUtility.FromJson<RegisterResponse>(request.downloadHandler.text);
+
+                if (registerResponse.Status == "OK")
+                {
+                    Debug.Log("Registered successfully: " + registerResponse.Message);
+                }
+                else
+                {
+                    Debug.Log("Failed to register: " + registerResponse.Message);                    
+                }
             }
             else
             {
@@ -79,59 +84,55 @@ namespace MyScripts.Backend
             }
         }
 
-        private void GetResponse(string url, UnityWebRequest request)
+        // ReSharper disable Unity.PerformanceAnalysis
+        private IEnumerator SendLoginRequest(UnityWebRequest request)
         {
-            switch (url)
+            yield return request.SendWebRequest();
+
+            if (request.result is UnityWebRequest.Result.Success or UnityWebRequest.Result.ProtocolError)
             {
-                case REGISTER_URL:
-                {
-                    Response response = JsonUtility.FromJson<RegisterResponse>(request.downloadHandler.text);
-                    HandleResponse(response);
-                    break;
-                }
-                case LOGIN_URL:
-                {
-                    LoginResponse response = JsonUtility.FromJson<LoginResponse>(request.downloadHandler.text);
+                LoginResponse loginResponse = JsonUtility.FromJson<LoginResponse>(request.downloadHandler.text);
 
-                    if (response.Status == "OK")
-                    {
-                        Debug.Log("Login Successful: " + response.Message);
-                        _jwtToken = response.Token;
-                        GetUserProfile();
-                    }
-                    else
-                    {
-                        Debug.Log("Login Failed: " + response.Message);
-                    }
-
-                    break;
-                }
-                case PROFILE_URL:
+                if (loginResponse.Status == "OK")
                 {
-                    ProfileResponse response = JsonUtility.FromJson<ProfileResponse>(request.downloadHandler.text);
-
-                    if (response.Status == "OK")
-                    {
-                        _userData = response.UserData;
-                        Debug.Log("User Data: " + _userData.Username);
-                        Debug.Log("Profile Successful: " + response.Message);
-                    }
-                    else
-                    {
-                        Debug.Log("Profile Failed: " + response.Message);
-                    }
-                    
-                    break;
+                    Debug.Log("Successful login: " + loginResponse.Message);
+                    _jwtToken = loginResponse.Token;
+                    GetUserProfile();
                 }
+                else
+                {
+                    Debug.Log("Failed to login: " + loginResponse.Message);
+                }
+            }
+            else
+            {
+                Debug.Log(request.error);
             }
         }
 
-        private static void HandleResponse(Response response)
+        // ReSharper disable Unity.PerformanceAnalysis
+        private IEnumerator SendProfileRequest(UnityWebRequest request)
         {
-            if (response.Status == "OK")
-                Debug.Log("Success: " + response.Message);
-            else 
-                Debug.Log("Failed: " + response.Message);
+            yield return request.SendWebRequest();
+
+            if (request.result is UnityWebRequest.Result.Success or UnityWebRequest.Result.ProtocolError)
+            {
+                ProfileResponse profileResponse = JsonUtility.FromJson<ProfileResponse>(request.downloadHandler.text);
+                
+                if (profileResponse.Status == "OK")
+                {
+                    _userData = profileResponse.UserData;
+                    Debug.Log("Authenticated user: " + _userData.Username);
+                }
+                else
+                {
+                    Debug.Log("Failed to authenticate profile: " + profileResponse.Message);
+                }
+            }
+            else
+            {
+                Debug.Log(request.error);
+            }
         }
     }
 }
