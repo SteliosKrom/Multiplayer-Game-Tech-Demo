@@ -6,7 +6,7 @@ namespace MyScripts.Backend
 {
     public class BackendManager : MonoBehaviour
     {
-        private const string BASE_URL = "http://localhost:3000";
+        private const string BASE_URL = "https://multiplayer-game-backend-k0ae.onrender.com";
         
         private const string REGISTER_URL_ENDPOINT = "/api/auth/register";
         private const string LOGIN_URL_ENDPOINT = "/api/auth/login";
@@ -21,7 +21,7 @@ namespace MyScripts.Backend
         // Start is called once before the first execution of Update after the MonoBehaviour is created
         private void Start()
         {
-            
+            LoginUser("UnityRenderTest01", "TestPassword123!");
         }
 
         private void RegisterUser(string username, string password)
