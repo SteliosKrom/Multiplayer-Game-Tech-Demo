@@ -1,5 +1,3 @@
-using UnityEngine;
-
 namespace MyScripts.Backend
 {
     [System.Serializable]

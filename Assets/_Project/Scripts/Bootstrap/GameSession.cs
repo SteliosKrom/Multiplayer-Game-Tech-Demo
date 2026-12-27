@@ -49,6 +49,7 @@ namespace WaveSurvival.Bootstrap
 
         public void Dispose() => _playerHealth.Died -= OnPlayerDied;
 
+        // ReSharper disable Unity.PerformanceAnalysis
         private void OnPlayerDied(DamageInfo _)
         {
             _waves.Stop();

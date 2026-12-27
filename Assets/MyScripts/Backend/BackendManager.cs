@@ -11,17 +11,19 @@ namespace MyScripts.Backend
         private const string REGISTER_URL_ENDPOINT = "/api/auth/register";
         private const string LOGIN_URL_ENDPOINT = "/api/auth/login";
         private const string PROFILE_URL_ENDPOINT = "/api/auth/profile";
+        private const string SCORES_URL_ENDPOINT = "/api/scores";
         
         private RegisterData _registerData;
         private LoginData _loginData;
         private UserData _userData;
+        private ScoreData _scoreData;
         
         private string _jwtToken;
 
         // Start is called once before the first execution of Update after the MonoBehaviour is created
         private void Start()
         {
-            LoginUser("UnityRenderTest01", "TestPassword123!");
+            
         }
 
         private void RegisterUser(string username, string password)
@@ -58,6 +60,18 @@ namespace MyScripts.Backend
             UnityWebRequest request = UnityWebRequest.Get(BASE_URL + PROFILE_URL_ENDPOINT);
             request.SetRequestHeader("Authorization", "Bearer " + _jwtToken);
             StartCoroutine(SendProfileRequest(request));
+        }
+
+        private void SubmitScore(int score, int wavesCompleted)
+        {
+            if (string.IsNullOrEmpty(_jwtToken))
+                return;
+            
+            _scoreData = new ScoreData(score, wavesCompleted);
+            string json = JsonUtility.ToJson(_scoreData);
+            UnityWebRequest request = UnityWebRequest.Post(BASE_URL + SCORES_URL_ENDPOINT, json, "application/json");
+            request.SetRequestHeader("Authorization", "Bearer " + _jwtToken);
+            StartCoroutine(SendSubmitScoreRequest(request));
         }
 
         // ReSharper disable Unity.PerformanceAnalysis
@@ -127,6 +141,30 @@ namespace MyScripts.Backend
                 else
                 {
                     Debug.Log("Failed to authenticate profile: " + profileResponse.Message);
+                }
+            }
+            else
+            {
+                Debug.Log(request.error);
+            }
+        }
+
+        // ReSharper disable Unity.PerformanceAnalysis
+        private IEnumerator SendSubmitScoreRequest(UnityWebRequest request)
+        {
+            yield return request.SendWebRequest();
+
+            if (request.result is UnityWebRequest.Result.Success or UnityWebRequest.Result.ProtocolError)
+            {
+                ScoreResponse scoreResponse = JsonUtility.FromJson<ScoreResponse>(request.downloadHandler.text);
+
+                if (scoreResponse.Status == "SUCCESS")
+                {
+                    Debug.Log("Score submitted successfully: " + scoreResponse.Message);
+                }
+                else
+                {
+                    Debug.Log("Failed to submit score: " + scoreResponse.Message);
                 }
             }
             else

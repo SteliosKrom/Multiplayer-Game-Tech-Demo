@@ -41,7 +41,7 @@ namespace WaveSurvival.Bootstrap
         [SerializeField] private ShopView shopView;
         [SerializeField] private GameOverView gameOverView;
         [SerializeField] private PauseView pauseView;
-
+        
         private readonly List<ITickable> _tickables = new();
         private readonly List<IDisposable> _disposables = new();
 
