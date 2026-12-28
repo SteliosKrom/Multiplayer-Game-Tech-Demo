@@ -1,8 +1,9 @@
 using System.Collections;
+using MyScripts.Backend.Data;
 using UnityEngine;
 using UnityEngine.Networking;
 
-namespace MyScripts.Backend
+namespace MyScripts.Backend.Managers
 {
     public class BackendManager : MonoBehaviour
     {
@@ -62,7 +63,7 @@ namespace MyScripts.Backend
             StartCoroutine(SendProfileRequest(request));
         }
 
-        private void SubmitScore(int score, int wavesCompleted)
+        public void SubmitScore(int score, int wavesCompleted)
         {
             if (string.IsNullOrEmpty(_jwtToken))
                 return;
@@ -92,10 +93,7 @@ namespace MyScripts.Backend
                     Debug.Log("Failed to register: " + registerResponse.Message);                    
                 }
             }
-            else
-            {
-                Debug.Log(request.error);
-            }
+            else Debug.Log(request.error);
         }
 
         // ReSharper disable Unity.PerformanceAnalysis
@@ -118,10 +116,7 @@ namespace MyScripts.Backend
                     Debug.Log("Failed to login: " + loginResponse.Message);
                 }
             }
-            else
-            {
-                Debug.Log(request.error);
-            }
+            else Debug.Log(request.error);
         }
 
         // ReSharper disable Unity.PerformanceAnalysis
@@ -143,10 +138,7 @@ namespace MyScripts.Backend
                     Debug.Log("Failed to authenticate profile: " + profileResponse.Message);
                 }
             }
-            else
-            {
-                Debug.Log(request.error);
-            }
+            else Debug.Log(request.error);
         }
 
         // ReSharper disable Unity.PerformanceAnalysis
@@ -167,10 +159,7 @@ namespace MyScripts.Backend
                     Debug.Log("Failed to submit score: " + scoreResponse.Message);
                 }
             }
-            else
-            {
-                Debug.Log(request.error);
-            }
+            else Debug.Log(request.error);
         }
     }
 }

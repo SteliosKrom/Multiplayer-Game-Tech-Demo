@@ -1,6 +1,6 @@
 using UnityEngine;
 
-namespace MyScripts.Backend
+namespace MyScripts.Backend.Data
 {
     [System.Serializable]
     public class UserData
