@@ -7,7 +7,13 @@ namespace MyScripts.UI
         #region MENUS
         [Header("MENUS")]
         [SerializeField] private GameObject mainMenuPanel;
+        
+        [SerializeField] private GameObject multiplayerAccessPanel;
         [SerializeField] private GameObject multiplayerMenuPanel;
+        
+        [SerializeField] private GameObject loginMenuPanel;
+        [SerializeField] private GameObject registerMenuPanel;
+        
         [SerializeField] private GameObject createLobbyMenuPanel;
         [SerializeField] private GameObject findLobbyMenuPanel;
         #endregion
@@ -23,23 +29,46 @@ namespace MyScripts.UI
             OpenMenu(findLobbyMenuPanel);
             CloseMenu(multiplayerMenuPanel);
         }
+
+        public void OnLoginButtonClicked()
+        {
+            OpenMenu(loginMenuPanel);
+            CloseMenu(multiplayerAccessPanel);
+        }
+
+        public void OnRegisterButtonClicked()
+        {
+            OpenMenu(registerMenuPanel);
+            CloseMenu(multiplayerAccessPanel);
+        }
         
         public void OnMultiplayerButtonClicked()
         {
-            OpenMenu(multiplayerMenuPanel);
+            OpenMenu(multiplayerAccessPanel);
             CloseMenu(mainMenuPanel);
         }
         public void OnBackToMainMenuButtonClicked()
         {
             OpenMenu(mainMenuPanel);
+            
             CloseMenu(multiplayerMenuPanel);
+            CloseMenu(multiplayerAccessPanel);
         }
 
         public void OnBackToMultiplayerMenuButton()
         {
             OpenMenu(multiplayerMenuPanel);
+            
             CloseMenu(createLobbyMenuPanel);
             CloseMenu(findLobbyMenuPanel);
+        }
+
+        public void OnBackToMultiplayerAccessPanel()
+        {
+            OpenMenu(multiplayerAccessPanel);
+            
+            CloseMenu(loginMenuPanel);
+            CloseMenu(registerMenuPanel);
         }
 
         private void OpenMenu(GameObject menu) => menu.SetActive(true);
